@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="kit:version" content="__VERSION__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
+<style>
+  :root { --bg:#e9e7e2; --panel:#fbfaf7; --ink:#26241f; --muted:#6b675e; --line:#d4d0c6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display:flex; height:100%; }
+  #side { width:430px; flex:none; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); padding:16px; }
+  #view { position:relative; flex:1; min-width:0; overflow:hidden; }
+  @media (max-width:800px) { #app { flex-direction:column-reverse; } #side { width:auto; height:50%; border-right:0; border-top:1px solid var(--line); } #view { flex:1; } }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  h1 { font-size:17px; margin:0 0 4px; font-weight:600; }
+  h2 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px; font-weight:600; }
+  p { margin:6px 0; } .note { color:var(--muted); font-size:12.5px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:7px; padding:5px 10px; cursor:pointer; }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .chk { display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; }
+  .sw { display:inline-block; width:12px; height:12px; border-radius:3px; flex:none; border:1px solid rgba(0,0,0,.25); vertical-align:-1px; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  th { text-align:right; font-weight:600; font-size:11.5px; color:var(--muted); padding:3px 0 3px 6px; } th:first-child { text-align:left; padding-left:0; }
+  td { padding:3px 0 3px 6px; border-bottom:1px solid #ece9e2; text-align:right; white-space:nowrap; } td:first-child { text-align:left; padding-left:0; white-space:normal; }
+  tr.est td { color:#c62828; } tr.est td:first-child b { font-weight:700; }
+  ul { margin:6px 0 0; padding-left:18px; } li { margin:4px 0; }
+  .q { background:#fff3e0; border:1px solid #efc98f; border-radius:8px; padding:8px 10px; font-size:12.5px; margin-top:8px; }
+  .q.est { background:#ffebee; border-color:#ef9a9a; }
+  .lbl { position:absolute; transform:translate(-50%,-100%); font-size:11.5px; line-height:1.25; white-space:nowrap; pointer-events:none;
+         background:rgba(251,250,247,.92); border:1px solid #cfcabd; border-radius:5px; padding:2px 5px; font-variant-numeric:tabular-nums; }
+  .lbl b { font-weight:600; } .dim { background:rgba(255,243,224,.95); border-color:#e0b46a; transform:translate(-50%,-50%); }
+  .dim.est { background:rgba(255,235,238,.97); border-color:#e57373; color:#b71c1c; font-weight:600; }
+  #hint { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--muted); background:rgba(251,250,247,.85); padding:4px 8px; border-radius:6px; }
+  code { font-size:12px; background:#efece5; border-radius:4px; padding:0 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <h1>__TITLE__</h1>
+    <h2>Views</h2>
+    <div class="row" id="vbtns"></div>
+    <h2>Show</h2>
+__SHOW__
+    <label class="chk"><input type="checkbox" id="see"> See through</label>
+    <label class="chk"><input type="checkbox" id="dims"> <span class="sw" style="background:#ffe0b2"></span> Dimensions</label>
+    <label class="chk"><input type="checkbox" id="ests"> <span class="sw" style="background:#ffcdd2"></span> Estimates (__NEST__)</label>
+    <label class="chk"><input type="checkbox" id="lbl"> Labels</label>
+    <h2>About</h2>
+__ABOUT__
+    <h2>Dimensions (mm)</h2>
+    <table id="tab"></table>
+__NOTES__
+    <h2>Print</h2>
+__PRINT__
+  </div>
+  <div id="view"><canvas id="c"></canvas><div id="labels"></div><div id="hint">Drag to turn &middot; right-drag or shift-drag to pan &middot; wheel to zoom</div></div>
+</div>
+<script>__THREE__</script>
+<script>
+const DATA = __DATA__;
+(function () {
+  const canvas = document.getElementById('c'), view = document.getElementById('view'), LB = document.getElementById('labels');
+  window.addEventListener('error', e => view.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:20px;top:20px;padding:12px;background:#fff3e0;border:1px solid #e0a060;border-radius:8px">Error: ' + e.message + '</div>'));
+  // model is Z-up (OpenSCAD); the viewer is Y-up
+  const P = ([x, y, z]) => new THREE.Vector3(x, z, -y);
+  document.getElementById('tab').innerHTML = '<tr><th>Dimension</th><th>mm</th><th>from</th></tr>' +
+    DATA.dims.map(d => `<tr class="${d.est ? 'est' : ''}"><td>${d.est ? '<b>' + d.est + '</b> ' : ''}${d.name}</td><td>${d.v.toFixed(2)}</td><td>${d.src}</td></tr>`).join('');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e7e2);
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 8000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8578, 0.8));
+  const d1 = new THREE.DirectionalLight(0xffffff, 0.7); d1.position.set(-80, 160, 120); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, 0.4); d2.position.set(90, -140, -60); scene.add(d2);
+  const V0 = DATA.view, C0 = P(V0.c), S = V0.size;
+  const grid = new THREE.GridHelper(V0.grid, V0.grid / 10, 0xb9b4a8, 0xd4d0c6); grid.position.set(C0.x, -0.02, C0.z); scene.add(grid);
+  const M = { dims: [], ests: [] };
+  DATA.parts.forEach(p => {
+    const v = new Float32Array(p.v.length);
+    for (let i = 0; i < p.v.length; i += 3) { v[i] = p.v[i]; v[i + 1] = p.v[i + 2]; v[i + 2] = -p.v[i + 1]; }
+    const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(v, 3)); g0.setIndex(p.f);
+    const g = g0.toNonIndexed(); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.6, flatShading: true, side: THREE.DoubleSide }));
+    scene.add(m); (M[p.id] = M[p.id] || []).push(m);
+  });
+  const labels = [];
+  const L = (html, p, cls, grp) => { const e = document.createElement('div'); e.className = 'lbl' + (cls ? ' ' + cls : ''); e.innerHTML = html; LB.appendChild(e); labels.push({ e, p: P(p), grp }); };
+  const cone = Math.max(0.45, S / 220);
+  DATA.dims.forEach(d => {
+    if (!d.a) return;
+    const grp = d.est ? 'ests' : 'dims', col = d.est ? 0xc62828 : 0xb7791f;
+    const mat = new THREE.LineBasicMaterial({ color: col, depthTest: false });
+    const segs = [[d.a, d.b], ...(d.ext || [])];
+    segs.forEach(s => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(s.map(P)), mat); l.renderOrder = 5; scene.add(l); M[grp].push(l); });
+    const a = P(d.a), b = P(d.b), dir = b.clone().sub(a).normalize();
+    [[a, 1], [b, -1]].forEach(([q, s]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(cone, cone * 3.5, 10), new THREE.MeshBasicMaterial({ color: col, depthTest: false }));
+      c.renderOrder = 6; c.position.copy(q).addScaledVector(dir, s * cone * 1.75); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().multiplyScalar(-s)); scene.add(c); M[grp].push(c); });
+    const at = d.at || [(d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2, (d.a[2] + d.b[2]) / 2];
+    L((d.est ? d.est + '&nbsp; ' : '') + (d.short || d.name) + ' <b>' + d.v.toFixed(2) + '</b>', at, 'dim' + (d.est ? ' est' : ''), grp);
+  });
+  DATA.labels.forEach(l => L(l.t, l.p, '', 'lbl'));
+  const st = { see: false, dims: false, ests: false, lbl: false };
+  DATA.parts.forEach(p => st[p.id] = true);
+  function apply() {
+    DATA.parts.forEach(p => M[p.id].forEach(m => { m.visible = st[p.id]; m.material.transparent = st.see; m.material.opacity = st.see ? 0.3 : 1; m.material.depthWrite = !st.see; }));
+    M.dims.forEach(m => m.visible = st.dims); M.ests.forEach(m => m.visible = st.ests);
+    labels.forEach(l => l.e.dataset.off = (l.grp === 'lbl' ? !st.lbl : !st[l.grp]) ? 1 : '');
+    draw();
+  }
+  Object.keys(st).forEach(k => document.getElementById(k).onchange = e => { st[k] = e.target.checked; apply(); });
+  const tgt = new THREE.Vector3(); let rad = 200, th = 0, ph = 0.4;
+  function place() { camera.position.set(tgt.x + rad * Math.cos(ph) * Math.sin(th), tgt.y + rad * Math.sin(ph), tgt.z + rad * Math.cos(ph) * Math.cos(th)); camera.lookAt(tgt); }
+  let drag = null;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; });
+  canvas.addEventListener('pointerup', () => drag = null);
+  canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan) { const s = rad / 600, r = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), u = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1); tgt.addScaledVector(r, -dx * s).addScaledVector(u, dy * s); }
+    else { th -= dx * 0.008; ph = Math.max(-1.55, Math.min(1.55, ph + dy * 0.008)); }
+    place(); draw(); });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); rad = Math.max(10, Math.min(3000, rad * Math.exp(e.deltaY * 0.0012))); place(); draw(); }, { passive: false });
+  const R = S * 2.3, c0 = [C0.x, C0.y, C0.z];
+  const VIEWS = {
+    q:    { label: 'Iso', t: c0, th: -0.6, ph: 0.5, r: R },
+    top:  { label: 'Top', t: c0, th: 0, ph: 1.5, r: R },
+    side: { label: 'Side', t: c0, th: 0, ph: 0.04, r: R },
+    end:  { label: 'End', t: c0, th: -Math.PI / 2, ph: 0.04, r: R },
+  };
+  (DATA.views || []).forEach((v, i) => VIEWS['x' + i] = { label: v.label, t: v.c ? P(v.c).toArray() : c0, th: v.th, ph: v.ph, r: v.r || R, see: v.see });
+  function go(k) { const v = VIEWS[k]; const sv = !!v.see; if (st.see !== sv) { st.see = sv; document.getElementById('see').checked = sv; apply(); } tgt.set(...v.t); th = v.th; ph = v.ph; rad = v.r; document.querySelectorAll('#vbtns button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); place(); draw(); }
+  const vb = document.getElementById('vbtns');
+  Object.entries(VIEWS).forEach(([k, v]) => { const b = document.createElement('button'); b.textContent = v.label; b.dataset.k = k; b.onclick = () => go(k); vb.appendChild(b); });
+  function draw() {
+    renderer.render(scene, camera);
+    const w = view.clientWidth, h = view.clientHeight;
+    labels.forEach(({ e, p }) => { const q = p.clone().project(camera); const on = !e.dataset.off && q.z < 1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1;
+      e.style.display = on ? '' : 'none'; e.style.left = ((q.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - q.y) / 2 * h) + 'px'; });
+  }
+  function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); }
+  window.addEventListener('resize', resize); new ResizeObserver(resize).observe(view);
+  apply(); go('q'); resize();
+})();
+</script>
+</body>
+</html>

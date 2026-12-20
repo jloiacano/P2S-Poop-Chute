@@ -1,0 +1,62 @@
+{
+  "title": "P2S poop chute: previews",
+  "pc_root": "C:\\Users\\jloia\\3D Objects\\Print 3D\\p2s-poop-chute",
+  "changes": [
+    [
+      "2026-12-20T16:20",
+      "Moved to the project-kit layout: chute and spout insert v13 previews, v1 to v12 in the archive"
+    ]
+  ],
+  "current": [
+    {
+      "file": "preview/chute_3d.html",
+      "title": "Chute v13 preview",
+      "desc": "The chute body: slide, hood around the insert, hook plates that hang on the insert's knobs, and the foot half-ring. Four foot and corner estimates still to measure.",
+      "folders": [
+        [
+          "STL (single parts)",
+          "ks",
+          "stl"
+        ],
+        [
+          "OpenSCAD source",
+          "k3",
+          "cad"
+        ]
+      ]
+    },
+    {
+      "file": "preview/spout_insert_3d.html",
+      "title": "Spout insert v13 preview",
+      "desc": "The piece that plugs into the P2S rear purge opening: v12's fit with bigger gripping side tabs and two hanging knobs.",
+      "folders": [
+        [
+          "STL (single parts)",
+          "ks",
+          "stl"
+        ],
+        [
+          "OpenSCAD source",
+          "k3",
+          "cad"
+        ]
+      ]
+    }
+  ],
+  "archive_desc": {
+    "chute_v1": "First idea: foot wrap and a detachable basket on rails.",
+    "chute_v2": "Knob hooks for a tilt-in basket, open foot ring.",
+    "chute_v3": "Snug basket fit, cleaner foot joint and a bit of fun styling.",
+    "chute_v4": "Four colours, rock-in basket with a rounded nose. Also the first test STLs (chute and basket section).",
+    "chute_v5": "Spout that plugs into the P2S opening, sized to J's measurements.",
+    "spout_insert_v5": "Spout test fit with a floor on the flat and ramp.",
+    "spout_insert_v6": "Roof reaches the top wall, tongue with a click bump.",
+    "spout_insert_v7": "5 mm catch on the roof tongue.",
+    "spout_insert_v8": "Insert only, with a 5 mm flange on the back wall.",
+    "spout_insert_v9": "Ramp piece removed, notch on the flat.",
+    "spout_insert_v10": "Steeper 80° side plates.",
+    "spout_insert_v11": "Rebuilt for the re-measured 94.05 mm opening.",
+    "spout_insert_v12": "Side walls cut to small tabs to clear the rounded corners. Fit."
+  },
+  "protocol": "open-folder"
+}
